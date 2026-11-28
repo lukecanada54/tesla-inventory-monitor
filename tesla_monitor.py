@@ -51,13 +51,13 @@ def load_env_file(path: Path):
 load_env_file(ENV_PATH)
 
 CONFIG = {
-    "ZIP": os.environ.get("ZIP", "94402"),
+    "ZIP": os.environ.get("ZIP", "37075"),
     "RANGE_MILES": int(os.environ.get("RANGE_MILES", "200")),
     "MODEL": os.environ.get("MODEL", "y"),  # s, 3, x, y
     "CONDITION": os.environ.get("CONDITION", "new"),  # new, used
     "TRIM_KEYWORDS": [
         s.strip().lower()
-        for s in os.environ.get("TRIM_KEYWORDS", "performance").split(",")
+        for s in os.environ.get("TRIM_KEYWORDS", "").split(",")
         if s.strip()
     ],
     # If REQUIRE_RWD=true, a vehicle must look like RWD (and NOT AWD) to match.
