@@ -21,6 +21,8 @@ import json
 import time
 import argparse
 import urllib.parse
+import smtplib
+from email.message import EmailMessage
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -64,10 +66,17 @@ CONFIG = {
     # Default false because Performance is AWD-only today -- flip this on
     # once Tesla ships the RWD Performance trim, or set ALERT_ON_ANY_DRIVETRAIN.
     "REQUIRE_RWD": os.environ.get("REQUIRE_RWD", "false").lower() == "true",
-    "TWILIO_ACCOUNT_SID": os.environ.get("TWILIO_ACCOUNT_SID", ""),
-    "TWILIO_AUTH_TOKEN": os.environ.get("TWILIO_AUTH_TOKEN", ""),
-    "TWILIO_FROM_NUMBER": os.environ.get("TWILIO_FROM_NUMBER", ""),
-    "TWILIO_TO_NUMBER": os.environ.get("TWILIO_TO_NUMBER", ""),
+     "SMTP_HOST": os.environ.get("SMTP_HOST", "smtp.gmail.com"),
+
+    "SMTP_PORT": int(os.environ.get("SMTP_PORT", "587")),
+
+    "SMTP_USERNAME": os.environ.get("SMTP_USERNAME", ""),
+
+    "SMTP_PASSWORD": os.environ.get("SMTP_PASSWORD", ""),
+
+    "ALERT_EMAIL_FROM": os.environ.get("ALERT_EMAIL_FROM", ""),
+
+    "ALERT_EMAIL_TO": os.environ.get("ALERT_
 }
 
 USER_AGENT = (
@@ -201,30 +210,71 @@ def save_seen(seen: set):
 # --------------------------------------------------------------------------
 # Notifications
 # --------------------------------------------------------------------------
+def send_email(body: str) -> bool:
 
-def send_sms(body: str):
-    sid = CONFIG["TWILIO_ACCOUNT_SID"]
-    token = CONFIG["TWILIO_AUTH_TOKEN"]
-    from_number = CONFIG["TWILIO_FROM_NUMBER"]
-    to_number = CONFIG["TWILIO_TO_NUMBER"]
+    """Send an alert through Gmail."""
 
-    if not all([sid, token, from_number, to_number]):
-        log("SMS not sent: Twilio credentials are not fully configured in .env")
+    host = CONFIG["SMTP_HOST"]
+
+    port = CONFIG["SMTP_PORT"]
+
+    username = CONFIG["SMTP_USERNAME"]
+
+    password = CONFIG["SMTP_PASSWORD"]
+
+    sender = CONFIG["ALERT_EMAIL_FROM"] or username
+
+    recipient = CONFIG["ALERT_EMAIL_TO"]
+
+    if not all([host, username, password, sender, recipient]):
+
+        log("Email not sent: email settings are incomplete.")
+
         return False
+
+    message = EmailMessage()
+
+    message["Subject"] = "Tesla inventory alert: new Model Y"
+
+    message["From"] = sender
+
+    message["To"] = recipient
+
+    message.set_content(body)
 
     try:
-        from twilio.rest import Client
-    except ImportError:
-        log("SMS not sent: 'twilio' package not installed. Run: pip install twilio")
+
+        if port == 465:
+
+            with smtplib.SMTP_SSL(host, port, timeout=20) as server:
+
+                server.login(username, password)
+
+                server.send_message(message)
+
+        else:
+
+            with smtplib.SMTP(host, port, timeout=20) as server:
+
+                server.ehlo()
+
+                server.starttls()
+
+                server.ehlo()
+
+                server.login(username, password)
+
+                server.send_message(message)
+
+        log(f"Email alert sent to {recipient}")
+
+        return True
+
+    except Exception as e:
+
+        log(f"ERROR: email alert failed: {e}")
+
         return False
-
-    client = Client(sid, token)
-    # SMS bodies over ~1600 chars get split/rejected; keep it tight.
-    body = body[:1500]
-    msg = client.messages.create(body=body, from_=from_number, to=to_number)
-    log(f"SMS sent (sid={msg.sid})")
-    return True
-
 
 # --------------------------------------------------------------------------
 # Main
@@ -287,10 +337,20 @@ def run(debug: bool = False):
         if len(new_matches) > 5:
             body += f"\n(+{len(new_matches) - 5} more)"
 
-    send_sms(body)
+  if not send_email(body):
+
+        log("Alert delivery failed; leaving VINs unseen so the next run can retry.")
+
+        return
 
     for v in new_matches:
-        seen.add(v.get("VIN", ""))
+
+        vin = v.get("VIN", "")
+
+        if vin:
+
+            seen.add(vin)
+
     save_seen(seen)
 
 
