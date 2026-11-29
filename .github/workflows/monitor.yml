@@ -35,7 +35,7 @@ jobs:
           CONDITION: ${{ vars.CONDITION }}
           TRIM_KEYWORDS: ${{ vars.TRIM_KEYWORDS }}
           REQUIRE_RWD: ${{ vars.REQUIRE_RWD }}
-                    SMTP_HOST: smtp.gmail.com
+          SMTP_HOST: smtp.gmail.com
           SMTP_PORT: "587"
           SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
