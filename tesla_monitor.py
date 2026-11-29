@@ -65,18 +65,13 @@ CONFIG = {
     # If REQUIRE_RWD=true, a vehicle must look like RWD (and NOT AWD) to match.
     # Default false because Performance is AWD-only today -- flip this on
     # once Tesla ships the RWD Performance trim, or set ALERT_ON_ANY_DRIVETRAIN.
-    "REQUIRE_RWD": os.environ.get("REQUIRE_RWD", "false").lower() == "true",
-     "SMTP_HOST": os.environ.get("SMTP_HOST", "smtp.gmail.com"),
-
+        "REQUIRE_RWD": os.environ.get("REQUIRE_RWD", "false").lower() == "true",
+    "SMTP_HOST": os.environ.get("SMTP_HOST", "smtp.gmail.com"),
     "SMTP_PORT": int(os.environ.get("SMTP_PORT", "587")),
-
     "SMTP_USERNAME": os.environ.get("SMTP_USERNAME", ""),
-
     "SMTP_PASSWORD": os.environ.get("SMTP_PASSWORD", ""),
-
     "ALERT_EMAIL_FROM": os.environ.get("ALERT_EMAIL_FROM", ""),
-
-    "ALERT_EMAIL_TO": os.environ.get("ALERT_
+    "ALERT_EMAIL_TO": os.environ.get("ALERT_EMAIL_TO", ""),
 }
 
 USER_AGENT = (
@@ -337,7 +332,7 @@ def run(debug: bool = False):
         if len(new_matches) > 5:
             body += f"\n(+{len(new_matches) - 5} more)"
 
-  if not send_email(body):
+    if not send_email(body):
 
         log("Alert delivery failed; leaving VINs unseen so the next run can retry.")
 
